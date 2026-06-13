@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tina's Leave">
+<title>Tina's Leave Tracker</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#faf7f2;color:#2d2420;min-height:100vh;max-width:680px;margin:0 auto}
+#loading{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;gap:12px}
+#loading p{font-style:italic;color:#8a7a6a;font-size:16px}
+#app{display:none}
+
+/* HEADER */
+#header{background:#2d2420;padding:48px 20px 20px;color:#faf7f2}
+.eyebrow{font-size:11px;letter-spacing:2.5px;text-transform:uppercase;color:#c9974a;margin-bottom:8px;font-weight:500}
+.header-row{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+h1{font-size:24px;font-weight:400;color:#faf7f2;line-height:1.2;margin-bottom:14px;font-style:normal}
+h1 em{font-style:italic;color:#e8c88a}
+#edit-btn{border:none;border-radius:8px;padding:7px 15px;font-size:13px;cursor:pointer;color:#fff;font-weight:500;flex-shrink:0;background:rgba(255,255,255,0.12)}
+#edit-btn.active{background:#c9974a}
+.bar-row{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.bar-track{flex:1;height:6px;background:rgba(255,255,255,0.15);border-radius:3px;overflow:hidden}
+.bar-fill{height:100%;background:#c9974a;border-radius:3px;transition:width 0.4s}
+.bar-label{font-size:12px;color:#c9974a;font-weight:500;white-space:nowrap}
+#save-chip{font-size:11px;font-weight:500;white-space:nowrap;color:#7a9e7e}
+.success-box{background:rgba(255,255,255,0.08);border-radius:8px;padding:10px 14px;display:flex;gap:10px;align-items:flex-start}
+.success-text{font-size:12px;font-style:italic;color:#f5ede4;line-height:1.5}
+
+/* TABS */
+#tab-bar{display:flex;background:#fff9f0;border-bottom:1px solid #e8ddd4;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+#tab-bar::-webkit-scrollbar{display:none}
+.tab-btn{display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 13px;border:none;background:none;cursor:pointer;border-bottom:2px solid transparent;color:#8a7a6a;flex-shrink:0;font-size:10px;font-weight:500}
+.tab-btn.active{border-bottom-color:#c9974a;color:#2d2420}
+.tab-icon{font-size:16px}
+.badge{font-size:10px;font-weight:600;border-radius:10px;padding:1px 7px;background:#e0d6cc;color:#8a7a6a}
+.tab-btn.active .badge{background:#c9974a;color:#fff}
+.badge.done{background:#7a9e7e!important;color:#fff!important}
+#add-tab-btn{padding:10px 14px;border:none;background:none;cursor:pointer;color:#c9974a;font-weight:600;font-size:12px;flex-shrink:0;display:none}
+
+/* CONTENT */
+#content{padding:18px 18px 80px}
+
+/* OVERVIEW */
+.ov-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:24px}
+.ov-card{background:#fff9f0;border:1px solid #e8ddd4;border-radius:10px;padding:16px;border-top-width:3px}
+.ov-count{font-size:22px;font-weight:600;color:#2d2420;line-height:1;margin:4px 0}
+.ov-track{height:4px;background:#e8ddd4;border-radius:2px;overflow:hidden;margin:8px 0 4px}
+.ov-fill{height:100%;border-radius:2px;transition:width 0.4s}
+.sec-hd{font-size:10px;letter-spacing:2px;text-transform:uppercase;color:#8a7a6a;font-weight:600;margin-bottom:10px}
+.mindset-box{background:#fff9f0;border:1px solid #e8c88a;border-radius:10px;padding:16px 20px;margin-bottom:20px}
+.ms-date{font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:#c9974a;margin-bottom:3px;font-weight:500}
+.ms-goal{font-style:italic;font-size:13px;color:#2d2420;line-height:1.4;margin-bottom:4px}
+.ms-arrow{color:#e8ddd4;font-size:16px;text-align:center;margin:4px 0}
+.rem-box{background:#f5f0fa;border:1px solid #d8cae8;border-radius:10px;padding:16px 20px}
+.rem-item{font-size:13px;color:#4a3f4a;padding:3px 0;line-height:1.4}
+
+/* CHECKLIST */
+.tab-hd-row{display:flex;align-items:center;gap:8px;margin-bottom:16px}
+.tab-title{font-size:20px;font-weight:400;color:#2d2420;margin:0}
+.tab-acts{display:flex;gap:6px;margin-left:auto;align-items:center}
+.cat-grp{margin-bottom:18px}
+.cat-lbl{display:flex;align-items:center;gap:8px;font-size:10px;letter-spacing:2px;text-transform:uppercase;color:#8a7a6a;font-weight:600;margin-bottom:8px}
+.cat-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.task-row{display:flex;align-items:center;gap:10px;background:#fff9f0;border:1px solid #e8ddd4;border-radius:8px;padding:12px;margin-bottom:6px;transition:all 0.15s}
+.task-row.done{background:#f5f5f0;border-color:#d8d0c8;opacity:0.65}
+.task-row.moving{border-color:#c9974a;background:#fef6e8}
+.cb{width:22px;height:22px;border-radius:5px;border:2px solid #ccc;flex-shrink:0;display:flex;align-items:center;justify-content:center;background:transparent;cursor:pointer;font-size:13px;font-weight:700;color:#fff;line-height:1}
+.task-text{font-size:14px;color:#2d2420;line-height:1.4;flex:1}
+.task-text.struck{text-decoration:line-through;color:#9a8a82}
+.task-acts{display:flex;gap:4px;flex-shrink:0}
+.icon-btn{background:none;border:none;cursor:pointer;font-size:16px;padding:4px;border-radius:4px;line-height:1}
+.move-panel{display:flex;flex-wrap:wrap;gap:6px;padding:8px 10px;background:#fef6e8;border:1px solid #e8c88a;border-radius:0 0 8px 8px;margin-top:-6px;margin-bottom:6px}
+.move-lbl{font-size:11px;color:#8a7a6a;font-weight:500;align-self:center;margin-right:4px}
+.move-btn{font-size:12px;background:#2d2420;color:#faf7f2;border:none;border-radius:6px;padding:5px 10px;cursor:pointer}
+.move-btn.cancel{background:#f0eae4;color:#6b5a54}
+.inline-edit{background:#fff9f0;border:1px solid #c9974a;border-radius:10px;padding:16px;margin:4px 0 8px;display:flex;flex-direction:column;gap:10px}
+.inline-edit-title{font-size:15px;font-weight:600;color:#2d2420}
+.del-confirm{display:inline-flex;gap:4px;align-items:center}
+.del-lbl{font-size:11px;color:#c4684f;font-weight:500}
+.del-yes{background:#c4684f;color:#fff;border:none;border-radius:4px;padding:2px 8px;font-size:11px;cursor:pointer}
+.add-box{background:#fff9f0;border:1px dashed #c9974a;border-radius:10px;padding:16px;margin-top:20px}
+.empty{text-align:center;color:#b0a090;font-size:13px;padding:30px 0;font-style:italic}
+.rename-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+
+/* INPUTS */
+input[type=text],select{width:100%;padding:10px 12px;border:1px solid #e8ddd4;border-radius:8px;font-size:14px;font-family:inherit;background:#faf7f2;color:#2d2420;outline:none;-webkit-appearance:none;box-sizing:border-box}
+.icon-input{width:52px!important;text-align:center}
+.btn-p{padding:10px 18px;background:#2d2420;color:#faf7f2;border:none;border-radius:8px;font-size:13px;font-weight:500;cursor:pointer}
+.btn-g{padding:10px 14px;background:transparent;color:#6b5a54;border:1px solid #e8ddd4;border-radius:8px;font-size:13px;cursor:pointer}
+.btn-row{display:flex;gap:8px;flex-wrap:wrap}
+</style>
+</head>
+<body>
+
+<div id="loading"><div style="font-size:40px">🌻</div><p>Loading Tina's plan…</p></div>
+<div id="app">
+  <div id="header">
+    <div class="eyebrow">June 12–21 · Leave Plan</div>
+    <div class="header-row">
+      <h1>Tina's Leave <em>Tracker</em></h1>
+      <button id="edit-btn" onclick="toggleEdit()">✏️ Edit</button>
+    </div>
+    <div class="bar-row">
+      <div class="bar-track"><div class="bar-fill" id="bar" style="width:0%"></div></div>
+      <span class="bar-label" id="bar-lbl">0/0</span>
+      <span id="save-chip">✓ saved</span>
+    </div>
+    <div class="success-box">
+      <span style="font-size:16px;flex-shrink:0">🌻</span>
+      <span class="success-text">Return June 22 as a Miriam graduate, boys ready, rested enough to do good work again.</span>
+    </div>
+  </div>
+  <div id="tab-bar"></div>
+  <div id="content"></div>
+</div>
+
+<script>
+const SHEETS_URL = "https://script.google.com/macros/s/AKfycbz84VQJBbpA_h9AsKnKGFHZRpAidzbCUyQe_SxMSdj6OcjpzkDHWItyZ6V8jA45FhCW/exec";
+const KEY = "tina_leave_v4";
+
+const CATS = {Graduation:"#c9974a",Family:"#7a9e7e","Life Admin":"#c8968a",Recovery:"#9b8fb0",Work:"#6b8faa",CBAP:"#8a9e7a",Singapore:"#aa8a6b",Admin:"#9e9e7a",Home:"#7a9e8a",General:"#a09080"};
+const cc = c => CATS[c]||"#aaa";
+const uid = () => Math.random().toString(36).slice(2,9);
+const allCats = () => [...new Set([...Object.keys(CATS),...Object.values(S.tasks).flat().map(t=>t.cat)])];
+
+const DEF = {
+  tabs:[
+    {id:"overview",label:"Overview",icon:"🌻",ed:false},
+    {id:"prep",label:"Jun 12–14",icon:"📦",ed:true},
+    {id:"gradweek",label:"Jun 15–18",icon:"🎓",ed:true},
+    {id:"final",label:"Jun 19–21",icon:"✨",ed:true},
+    {id:"deferred",label:"July+",icon:"📅",ed:true},
+  ],
+  tasks:{
+    prep:[
+      {id:"toga",text:"Claim toga",cat:"Graduation"},
+      {id:"dress",text:"Buy graduation dress",cat:"Graduation"},
+      {id:"cabinet",text:"L&N cabinet cleanup",cat:"Family"},
+      {id:"supplies",text:"School supplies & uniforms",cat:"Family"},
+      {id:"books",text:"School books",cat:"Family"},
+      {id:"therapy",text:"Coordinate therapy with Belle",cat:"Family"},
+      {id:"routine",text:"Finalize school routine",cat:"Family"},
+      {id:"bills",text:"Pay bills",cat:"Life Admin"},
+      {id:"water",text:"Water / fruits / service payments",cat:"Life Admin"},
+      {id:"heater",text:"Buy heater",cat:"Life Admin"},
+    ],
+    gradweek:[
+      {id:"p1",text:"Graduation practice",cat:"Graduation"},
+      {id:"p2",text:"Graduation practice",cat:"Graduation"},
+      {id:"bacc",text:"Baccalaureate Mass",cat:"Graduation"},
+      {id:"lucas",text:"Lucas first week of school",cat:"Family"},
+      {id:"rest",text:"Protected half-day (rest only)",cat:"Recovery"},
+      {id:"refl",text:"30-min graduation reflection",cat:"Recovery"},
+    ],
+    final:[
+      {id:"r19",text:"Morning rest (Jun 19)",cat:"Recovery"},
+      {id:"tb",text:"3 PM team building (Jun 19)",cat:"Work"},
+      {id:"date",text:"Husband date (Jun 19 evening)",cat:"Recovery"},
+      {id:"grad",text:"🎓 GRADUATION DAY (Jun 20)",cat:"Graduation"},
+      {id:"house",text:"House reset (Jun 21 AM)",cat:"Life Admin"},
+      {id:"budget",text:"Budget review (Jun 21 AM)",cat:"Life Admin"},
+      {id:"reentry",text:"Work re-entry plan — 30 min (Jun 21 PM)",cat:"Work"},
+      {id:"top3",text:"Write Monday Top 3 only",cat:"Work"},
+      {id:"sleep",text:"Early sleep (Jun 21 evening)",cat:"Recovery"},
+    ],
+    deferred:[
+      {id:"cbap1",text:"Decide CBAP exam target (Jun 2027)",cat:"CBAP"},
+      {id:"cbap2",text:"Decide CBAP application target (Dec 2026)",cat:"CBAP"},
+      {id:"sg1",text:"Decide Singapore dates (Dec 30–Jan 4?)",cat:"Singapore"},
+      {id:"lto",text:"Car title / LTO processing",cat:"Admin"},
+      {id:"mac",text:"Mac storage cleanup",cat:"Admin"},
+      {id:"garden",text:"Gardening",cat:"Home"},
+      {id:"cbap3",text:"CBAP study planning",cat:"CBAP"},
+      {id:"sg2",text:"Singapore itinerary",cat:"Singapore"},
+    ],
+  },
+  checked:{},
+};
+
+let S = JSON.parse(JSON.stringify(DEF));
+let tab = "overview";
+let editMode = false;
+let moving = null;
+let editing = null;
+let renamingTab = false;
+let delTabConfirm = false;
+let newText = "";
+let newCat = "General";
+let saveTimer = null;
+
+// ── Storage ──
+function lSave(){ try{ localStorage.setItem(KEY,JSON.stringify(S)); }catch(e){} }
+function lLoad(){ try{ const d=localStorage.getItem(KEY); if(d) return JSON.parse(d); }catch(e){} return null; }
+
+function chip(t,c){ const el=document.getElementById("save-chip"); if(el){el.textContent=t;el.style.color=c;} }
+
+function save(){
+  lSave();
+  chip("saving…","#e8c88a");
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(async()=>{
+    try{
+      const r = await fetch(SHEETS_URL,{method:"POST",mode:"no-cors",body:JSON.stringify({key:KEY,value:JSON.stringify(S)})});
+      chip("✓ saved","#7a9e7e");
+    }catch(e){ chip("✓ local","#c9974a"); }
+  },800);
+}
+
+async function init(){
+  // Load local immediately
+  const local = lLoad();
+  if(local) S = local;
+  document.getElementById("loading").style.display="none";
+  document.getElementById("app").style.display="block";
+  render();
+  // Try cloud sync in background
+  try{
+    const ctrl = new AbortController();
+    setTimeout(()=>ctrl.abort(),6000);
+    const res = await fetch(SHEETS_URL+"?key="+KEY,{signal:ctrl.signal});
+    const txt = await res.text();
+    if(txt && txt.trim()){
+      const cloud = JSON.parse(txt);
+      S = cloud; lSave(); render();
+      chip("✓ synced","#7a9e7e");
+    }
+  }catch(e){ /* no cloud, local is fine */ }
+}
+
+// ── Counts ──
+function cnt(sec){ const t=S.tasks[sec]||[]; return{d:t.filter(x=>S.checked[x.id]).length,t:t.length}; }
+function totals(){ const a=Object.values(S.tasks).flat(); return{d:a.filter(t=>S.checked[t.id]).length,t:a.length}; }
+
+// ── Render ──
+function render(){
+  const{d,t}=totals();
+  const pct=t?Math.round(d/t*100):0;
+  document.getElementById("bar").style.width=pct+"%";
+  document.getElementById("bar-lbl").textContent=d+"/"+t;
+  const btn=document.getElementById("edit-btn");
+  btn.textContent=editMode?"✓ Done":"✏️ Edit";
+  btn.classList.toggle("active",editMode);
+  renderTabs();
+  renderContent();
+}
+
+function renderTabs(){
+  const bar=document.getElementById("tab-bar");
+  bar.innerHTML="";
+  S.tabs.forEach(t=>{
+    const b=document.createElement("button");
+    b.className="tab-btn"+(t.id===tab?" active":"");
+    b.onclick=()=>{ tab=t.id;moving=null;editing=null;renamingTab=false;delTabConfirm=false;render(); };
+    let badge="";
+    if(t.ed){ const{d,t:total}=cnt(t.id); const done=d===total&&total>0; badge=`<span class="badge${done?" done":""}">${d}/${total}</span>`; }
+    b.innerHTML=`<span class="tab-icon">${t.icon}</span><span>${t.label}</span>${badge}`;
+    bar.appendChild(b);
+  });
+  if(editMode){
+    const a=document.createElement("button");
+    a.id="add-tab-btn"; a.textContent="+ Tab"; a.style.display="block";
+    a.onclick=addTab; bar.appendChild(a);
+  }
+}
+
+function renderContent(){
+  const el=document.getElementById("content");
+  if(tab==="overview"){ el.innerHTML=renderOverview(); return; }
+  const t=S.tabs.find(x=>x.id===tab);
+  if(!t){ el.innerHTML=""; return; }
+  el.innerHTML=renderChecklist(t);
+  const inp=document.getElementById("new-inp");
+  if(inp){ inp.value=newText; inp.addEventListener("input",e=>newText=e.target.value); inp.addEventListener("keydown",e=>{ if(e.key==="Enter") addTask(); }); }
+  const sel=document.getElementById("new-cat");
+  if(sel) sel.addEventListener("change",e=>newCat=e.target.value);
+}
+
+function renderOverview(){
+  const cards=S.tabs.filter(t=>t.ed).map(t=>{
+    const{d,t:total}=cnt(t.id);
+    const pct=total?Math.round(d/total*100):0;
+    const col=d===total&&total>0?"#7a9e7e":"#c9974a";
+    return`<div class="ov-card" style="border-top-color:${col}">
+      <div style="font-size:18px;margin-bottom:4px">${t.icon}</div>
+      <div style="font-size:11px;color:#6b5a54;font-weight:500">${t.label}</div>
+      <div class="ov-count">${d}/${total}</div>
+      <div class="ov-track"><div class="ov-fill" style="width:${pct}%;background:${col}"></div></div>
+      <div style="font-size:11px;font-weight:600;color:${col}">${pct}%</div>
+    </div>`;
+  }).join("");
+  return`<div class="ov-grid">${cards}</div>
+  <div class="sec-hd">Energy Strategy</div>
+  <div class="mindset-box">
+    <div class="ms-date">Jun 22</div><div class="ms-goal">"I am choosing to stay this quarter."</div>
+    <div class="ms-arrow">↓</div>
+    <div class="ms-date">September</div><div class="ms-goal">"I am choosing to stay until year-end."</div>
+    <div class="ms-arrow">↓</div>
+    <div class="ms-date">January</div><div class="ms-goal">"I am choosing to stay until the next milestone."</div>
+  </div>
+  <div class="rem-box">
+    <div class="sec-hd" style="color:#9b8fb0">Don't forget</div>
+    <div class="rem-item"><span style="color:#9b8fb0;margin-right:6px">✦</span>One protected half-day — no errands, no tasks</div>
+    <div class="rem-item"><span style="color:#9b8fb0;margin-right:6px">✦</span>30 min graduation reflection</div>
+    <div class="rem-item"><span style="color:#9b8fb0;margin-right:6px">✦</span>Work re-entry plan (Jun 21 PM, 30 min only)</div>
+    <div class="rem-item"><span style="color:#9b8fb0;margin-right:6px">✦</span>Monday Top 3 — not 15</div>
+  </div>`;
+}
+
+function renderChecklist(t){
+  const tasks=S.tasks[t.id]||[];
+  const byCat={};
+  tasks.forEach(x=>{ if(!byCat[x.cat])byCat[x.cat]=[]; byCat[x.cat].push(x); });
+  const isCustom=!["prep","gradweek","final","deferred"].includes(t.id);
+
+  // Header
+  let hdr="";
+  if(editMode&&renamingTab){
+    hdr=`<div class="rename-row">
+      <input type="text" class="icon-input" id="tab-icon-in" value="${t.icon}" maxlength="2">
+      <input type="text" id="tab-lbl-in" style="flex:1" value="${t.label}">
+      <button class="btn-p" onclick="saveTabRename('${t.id}')">Save</button>
+      <button class="btn-g" onclick="cancelEdit()">Cancel</button>
+    </div>`;
+  } else {
+    let delBtn="";
+    if(editMode&&isCustom){
+      delBtn=delTabConfirm
+        ?`<span class="del-confirm"><span class="del-lbl">Delete?</span><button class="del-yes" onclick="confirmDelTab()">Yes</button><button class="icon-btn" onclick="cancelDelTab()">No</button></span>`
+        :`<button class="icon-btn" style="color:#c4684f" onclick="showDelTab()">🗑</button>`;
+    }
+    hdr=`<div class="tab-hd-row">
+      <h2 class="tab-title">${t.icon} ${t.label}</h2>
+      ${editMode?`<div class="tab-acts"><button class="icon-btn" onclick="startTabRename()">✏️</button>${delBtn}</div>`:""}
+    </div>`;
+  }
+
+  // Tasks
+  let rows="";
+  if(!tasks.length){
+    rows=`<div class="empty">${editMode?"No tasks yet. Add one below ↓":"Tap ✏️ Edit to add tasks."}</div>`;
+  } else {
+    Object.entries(byCat).forEach(([cat,items])=>{
+      const col=cc(cat);
+      rows+=`<div class="cat-grp"><div class="cat-lbl"><span class="cat-dot" style="background:${col}"></span>${cat}</div>`;
+      items.forEach(task=>{
+        const done=!!S.checked[task.id];
+        const isMoving=moving===task.id;
+        const isEditing=editing===task.id;
+        rows+=`<div id="wrap-${task.id}">
+          <div class="task-row${done&&!editMode?" done":""}${isMoving?" moving":""}">
+            <button class="cb" style="${done?`background:${col};border-color:${col}`:`border-color:${col}`}" onclick="toggle('${task.id}')">${done?"✓":""}</button>
+            <span class="task-text${done?" struck":""}">${task.text}</span>
+            ${editMode?`<div class="task-acts">
+              <button class="icon-btn" onclick="startEdit('${task.id}')">✏️</button>
+              <button class="icon-btn" onclick="startMove('${task.id}')">↔️</button>
+              <span id="del-${task.id}"><button class="icon-btn" style="color:#c4684f" onclick="showDel('${task.id}')">🗑</button></span>
+            </div>`:""}
+          </div>`;
+        if(isMoving){
+          const targets=S.tabs.filter(x=>x.ed&&x.id!==tab);
+          rows+=`<div class="move-panel"><span class="move-lbl">Move to:</span>
+            ${targets.map(x=>`<button class="move-btn" onclick="doMove('${task.id}','${x.id}')">${x.icon} ${x.label}</button>`).join("")}
+            <button class="move-btn cancel" onclick="cancelMove()">Cancel</button>
+          </div>`;
+        }
+        if(isEditing){
+          const cats=allCats();
+          rows+=`<div class="inline-edit">
+            <div class="inline-edit-title">Edit Task</div>
+            <input type="text" id="et-${task.id}" value="${task.text.replace(/"/g,"&quot;")}">
+            <select id="ec-${task.id}">${cats.map(c=>`<option value="${c}"${c===task.cat?" selected":""}>${c}</option>`).join("")}</select>
+            <div class="btn-row">
+              <button class="btn-p" onclick="saveEdit('${task.id}')">Save</button>
+              <button class="btn-g" onclick="cancelEdit()">Cancel</button>
+            </div>
+          </div>`;
+        }
+        rows+=`</div>`;
+      });
+      rows+=`</div>`;
+    });
+  }
+
+  // Add box
+  let addBox="";
+  if(editMode){
+    const cats=allCats();
+    addBox=`<div class="add-box">
+      <div class="sec-hd">Add Task</div>
+      <input type="text" id="new-inp" placeholder="Task description…" style="margin-bottom:8px">
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <select id="new-cat" style="flex:1">${cats.map(c=>`<option value="${c}"${c===newCat?" selected":""}>${c}</option>`).join("")}</select>
+        <button class="btn-p" onclick="addTask()">+ Add</button>
+      </div>
+    </div>`;
+  }
+
+  return hdr+rows+addBox;
+}
+
+// ── Actions ──
+function toggleEdit(){ editMode=!editMode;moving=null;editing=null;renamingTab=false;delTabConfirm=false;render(); }
+function toggle(id){ S.checked[id]=!S.checked[id]; save(); render(); }
+
+function addTask(){
+  const text=newText.trim(); if(!text)return;
+  S.tasks[tab]=[...(S.tasks[tab]||[]),{id:uid(),text,cat:newCat}];
+  newText=""; save(); render();
+}
+
+function startEdit(id){ editing=id; moving=null; render(); }
+function saveEdit(id){
+  const text=(document.getElementById("et-"+id)?.value||"").trim();
+  const cat=document.getElementById("ec-"+id)?.value||"General";
+  if(!text)return;
+  S.tasks[tab]=S.tasks[tab].map(t=>t.id===id?{...t,text,cat}:t);
+  editing=null; save(); render();
+}
+function cancelEdit(){ editing=null; renamingTab=false; render(); }
+
+function showDel(id){
+  const el=document.getElementById("del-"+id);
+  if(el)el.innerHTML=`<span class="del-confirm"><span class="del-lbl">Delete?</span><button class="del-yes" onclick="confirmDel('${id}')">Yes</button><button class="icon-btn" onclick="cancelDel('${id}')">No</button></span>`;
+}
+function cancelDel(id){
+  const el=document.getElementById("del-"+id);
+  if(el)el.innerHTML=`<button class="icon-btn" style="color:#c4684f" onclick="showDel('${id}')">🗑</button>`;
+}
+function confirmDel(id){
+  S.tasks[tab]=(S.tasks[tab]||[]).filter(t=>t.id!==id);
+  delete S.checked[id]; save(); render();
+}
+
+function startMove(id){ moving=id; editing=null; render(); }
+function cancelMove(){ moving=null; render(); }
+function doMove(id,to){
+  const task=S.tasks[tab]?.find(t=>t.id===id); if(!task){moving=null;render();return;}
+  S.tasks[tab]=S.tasks[tab].filter(t=>t.id!==id);
+  S.tasks[to]=[...(S.tasks[to]||[]),task];
+  moving=null; save(); render();
+}
+
+function startTabRename(){ renamingTab=true; render(); }
+function saveTabRename(id){
+  const icon=document.getElementById("tab-icon-in")?.value||"📋";
+  const label=(document.getElementById("tab-lbl-in")?.value||"").trim();
+  if(!label)return;
+  S.tabs=S.tabs.map(t=>t.id===id?{...t,icon,label}:t);
+  renamingTab=false; save(); render();
+}
+function showDelTab(){ delTabConfirm=true; render(); }
+function cancelDelTab(){ delTabConfirm=false; render(); }
+function confirmDelTab(){
+  const id=tab; const moved=S.tasks[id]||[];
+  S.tabs=S.tabs.filter(t=>t.id!==id);
+  delete S.tasks[id];
+  S.tasks.deferred=[...(S.tasks.deferred||[]),...moved];
+  tab="overview"; renamingTab=false; delTabConfirm=false;
+  save(); render();
+}
+function addTab(){
+  const label=prompt("Tab name:"); if(!label?.trim())return;
+  const id=uid();
+  S.tabs=[...S.tabs,{id,label:label.trim(),icon:"📋",ed:true}];
+  S.tasks[id]=[]; tab=id; save(); render();
+}
+
+init();
+</script>
+</body>
+</html>
